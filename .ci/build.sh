@@ -11,7 +11,9 @@ git -C "$root" archive HEAD | tar -x -C "$work"
 cd "$work"
 version=$(sed -n 's/^  version: \(.*\)$/\1/p' builder-config.yaml | head -n 1)
 [ -n "$version" ] || { echo "builder-config.yaml names no dist version" >&2; exit 1; }
-export GOPATH="$work/gopath" GOCACHE="$work/gocache" GOFLAGS=-modcacherw CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+# The modules come from the public Go proxy, checked against go.sum and the public checksum database: a shared module cache of the build host
+# once held a different go.mod for github.com/aws/aws-sdk-go-v2/credentials@v1.19.17 (2026-12-12) and made the checksum check fail.
+export GOPATH="$work/gopath" GOCACHE="$work/gocache" GOMODCACHE="$work/gomod" GOPROXY=https://proxy.golang.org,direct GOFLAGS=-modcacherw CGO_ENABLED=0 GOOS=linux GOARCH=amd64
 go build -mod=readonly -trimpath -buildvcs=false -tags remove_all_sd -ldflags "-s -w" -o "$out" .
 # The binary must be static, name the Collector version it is and carry no build path.
 kind=$(file -b "$out")

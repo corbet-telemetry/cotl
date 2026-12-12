@@ -8,7 +8,9 @@ render_schema = 3
 # source is not formatted by gofmt (ocb writes it). The build and its checks (static, version, no build path) run when a release is made.
 [checks.modules]
 kind = "commands"
-commands = [["go", "mod", "verify"]]
+# a fresh module cache and the public proxy: a shared module cache of the build host once held a different go.mod for
+# github.com/aws/aws-sdk-go-v2/credentials@v1.19.17 (2026-12-12)
+commands = [["bash", "-c", "export GOMODCACHE=$(mktemp -d) GOPROXY=https://proxy.golang.org,direct GOFLAGS=-modcacherw; go mod download && go mod verify; rc=$?; chmod -R u+w \"$GOMODCACHE\"; rm -rf \"$GOMODCACHE\"; exit $rc"]]
 
 [jobs.verify]
 scheduler = "forgejo"
