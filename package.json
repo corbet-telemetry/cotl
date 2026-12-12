@@ -1,0 +1,6 @@
+{
+  "name": "cotl",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A minimal OpenTelemetry Collector built with ocb, as one static Linux binary. This file carries the release version of the package; the Collector release is named by builder-config.yaml."
+}

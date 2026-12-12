@@ -1,0 +1,29 @@
+# ocb manifest of a minimal OpenTelemetry Collector for a fleet of hosts: exactly the components its configs use, nothing for a component no config names.
+# Every module is pinned to the release of the ocb binary that generated the committed tree (see README.md).
+# A change here is a new generated tree (.ci/regenerate.sh) and a new release.
+dist:
+  name: otelcol-corbet
+  description: fleet agent (Prometheus scrape, OTLP, journal and log files in, OTLP/HTTP out)
+  output_path: ./build
+  version: 0.155.0
+receivers:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusreceiver v0.155.0
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.155.0
+  # logs: the host's journal (the receiver runs `journalctl`, which the runner must provide) and the pod log files
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/journaldreceiver v0.155.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/filelogreceiver v0.155.0
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.155.0
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.155.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.155.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/metricstransformprocessor v0.155.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.155.0
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.155.0
+connectors:
+  # the emergency ingest: each pipeline exports to the failover connector, which sends to the relay first and to the box's mesh intake when
+  # the relay's exporter fails
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/failoverconnector v0.155.0
+extensions:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/storage/filestorage v0.155.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.155.0
