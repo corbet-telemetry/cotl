@@ -19,18 +19,15 @@ checks = ["modules"]
 workflow = "ci"
 command = ["ccid:run-declared-checks"]
 
-# The release is one static Linux binary (x86_64): the Collector, plus SHA256SUMS, built only when a release is dispatched.
+# The release of cotl is cut by cidr's release flow (.ci/release.toml; forge release only, no registry):
+# one static x86_64 Linux binary, otelcol-corbet, built only when a release is dispatched.
 [checks.release-build]
 kind = "commands"
 commands = [["bash", ".ci/release-build.sh"]]
-# never cached: a cached check sees only its declared environment, and the release run hands over CCID_RELEASE_*
+# never cached: a cached check sees only its declared environment, and the release run hands over CIDR_RELEASE_*
 cache = false
 
-[release]
-kind = "binary"
-version = "package.json"
-platforms = ["linux-x86_64"]
-build = ["release-build"]
+[publish]
 
 [runtime]
 # the Go toolchain (go.mod names the minimum version; Go fetches the official toolchain it needs itself)
