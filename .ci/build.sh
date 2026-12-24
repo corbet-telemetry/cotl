@@ -44,4 +44,4 @@ kind=$(file -b "$out")
 grep -q 'statically linked' <<< "$kind" || { echo "otelcol-corbet is not statically linked: $kind" >&2; exit 1; }
 shown=$(env -i "$out" --version)
 [ "$shown" = "otelcol-corbet version $version" ] || { echo "--version does not name $version: $shown" >&2; exit 1; }
-if grep -a -q -E "$work|/nix/store" "$out"; then echo "a build path is left in the binary" >&2; exit 1; fi
+if grep -a -q -F -e "$work/" -e "$root/" -e "$HOME/" -e /nix/store "$out"; then echo "a build path is left in the binary" >&2; exit 1; fi
