@@ -13,6 +13,9 @@ The repository holds the manifest and the tree `ocb` generated from it (`main.go
 every module, and Go checks each one against it. To change a component or move to another OpenTelemetry release, edit
 `builder-config.yaml`, run `.ci/regenerate.sh` (needs `ocb` of the same release and network access), review the diff, commit, and release.
 
+Renovate raises `go.mod` and the modules of `builder-config.yaml` together but cannot run `ocb`: every commit builds the Linux binary, and
+when that check is red on its branch, set `dist.version`, run `.ci/regenerate.sh` with the `ocb` of that release and commit the result there.
+
 ## Releases
 
 A release is one static x86_64 Linux binary, `otelcol-corbet-v<version>-x86_64-unknown-linux-musl`, with a `SHA256SUMS` file, on the

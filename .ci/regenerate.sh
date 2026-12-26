@@ -5,10 +5,14 @@
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+trap 'chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"' EXIT
+# ocb writes go.mod anew: the toolchain line, the Go release that builds (.ci/build.sh), is carried over
+toolchain=$(sed -n 's#^toolchain \(go[0-9][0-9.]*\)$#\1#p' "$root/go.mod")
+[ -n "$toolchain" ] || { echo "go.mod names no toolchain" >&2; exit 1; }
+export GOTOOLCHAIN=$toolchain
 cp "$root/builder-config.yaml" "$work/"
 cd "$work"
-export GOPATH="$work/gopath" GOFLAGS=-modcacherw
+export GOPATH="$work/gopath" GOMODCACHE="$work/gopath/pkg/mod" GOFLAGS=-modcacherw
 ocb --config builder-config.yaml --skip-compilation
-(cd build && go mod tidy)
+(cd build && go mod tidy && go mod edit -toolchain="$toolchain")
 for f in main.go main_others.go main_windows.go components.go go.mod go.sum; do cp "build/$f" "$root/$f"; done

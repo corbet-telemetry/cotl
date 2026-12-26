@@ -4,18 +4,23 @@ project = "cotl"
 [render]
 render_schema = 3
 
-# On every commit: the module files agree with their checksums (every module of go.mod is fetched and compared with go.sum). The generated
-# source is not formatted by gofmt (ocb writes it). The build and its checks (static, version, no build path) run when a release is made.
+# On every commit: the module files agree with their checksums (every module of go.mod is fetched and compared with go.sum), and the Linux
+# binary is built with its checks (static, version, no build path), so that an update of only a part of the modules is red. The generated
+# source is not formatted by gofmt (ocb writes it).
 [checks.modules]
 kind = "commands"
 # a fresh module cache and the public proxy: a shared module cache of the build host once held a different go.mod for
 # github.com/aws/aws-sdk-go-v2/credentials@v1.19.17 (2026-12-12)
 commands = [["bash", "-c", "export GOMODCACHE=$(mktemp -d) GOPROXY=https://proxy.golang.org,direct GOFLAGS=-modcacherw; go mod download && go mod verify; rc=$?; chmod -R u+w \"$GOMODCACHE\"; rm -rf \"$GOMODCACHE\"; exit $rc"]]
 
+[checks.build]
+kind = "commands"
+commands = [["bash", "-c", "d=$(mktemp -d); COTL_BUILD_CACHE=\"${XDG_CACHE_HOME:-$HOME/.cache}/cotl-build\" bash .ci/build.sh \"$d/otelcol-corbet\"; rc=$?; rm -rf \"$d\"; exit $rc"]]
+
 [jobs.verify]
 scheduler = "forgejo"
 runs_on = "linux"
-checks = ["modules"]
+checks = ["modules", "build"]
 workflow = "ci"
 command = ["ccid:run-declared-checks"]
 

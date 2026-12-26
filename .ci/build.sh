@@ -26,7 +26,9 @@ go_version=${go_toolchain:-$(sed -n 's#^go \([0-9][0-9.]*\)$#\1#p' go.mod)}
 # toolchain module is fetched here, checked against the Go checksum database, and its go runs (as in ccdy ed400dc).
 # GOENV=off: a per-user go env file (go env -w, read through HOME) could switch the checksum database off for the
 # toolchain and every module; only the defaults and what this script sets apply.
-export GOENV=off GOPATH="$work/gopath" GOCACHE="$work/gocache" GOMODCACHE="$work/gomod" GOPROXY=https://proxy.golang.org,direct GOFLAGS=-modcacherw
+# COTL_BUILD_CACHE (the CI check) keeps Go's caches between runs; a release sets none and starts from nothing.
+cache=${COTL_BUILD_CACHE:-$work}
+export GOENV=off GOPATH="$work/gopath" GOCACHE="$cache/gocache" GOMODCACHE="$cache/gomod" GOPROXY=https://proxy.golang.org,direct GOFLAGS=-modcacherw
 host=$(GOTOOLCHAIN=local go env GOHOSTOS)-$(GOTOOLCHAIN=local go env GOHOSTARCH)
 # Fetched outside the module, so go.mod and go.sum stay as committed.
 goroot=$(cd "$work/fetch" && GOTOOLCHAIN=local go mod download -json "golang.org/toolchain@v0.0.1-go${go_version}.${host}" | sed -n 's#^\t"Dir": "\(.*\)",$#\1#p')
