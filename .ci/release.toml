@@ -4,8 +4,9 @@ schema = 1
 name = "otelcol-corbet"
 kind = "binary"
 version = "package.json"
-platforms = ["linux-x86_64"]
+platforms = ["linux-x86_64", "freebsd-aarch64"]
 build = ["ccid", "check", "--repo", ".", "--check", "release-build"]
 
 [program.artifacts]
 linux-x86_64 = "otelcol-corbet-v{version}-x86_64-unknown-linux-musl"
+freebsd-aarch64 = "otelcol-corbet-v{version}-aarch64-unknown-freebsd"

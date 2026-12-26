@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# Builds the Collector as one static x86_64 Linux binary from the committed generated tree (main.go, components.go, go.mod and go.sum pin
-# every module; Go checks each against go.sum). Usage: build.sh <output file>.
+# Builds the Collector as one static binary (x86_64 Linux, or aarch64 FreeBSD by cross-compiling) from the committed generated tree (main.go, components.go, go.mod and go.sum pin
+# every module; Go checks each against go.sum). Usage: build.sh <output file> [target].
 # The tag remove_all_sd leaves out the cloud service-discovery plugins of the Prometheus receiver (about 25 SDKs the configs never use).
 set -euo pipefail
-out=${1:?usage: build.sh <output file>}
+out=${1:?usage: build.sh <output file> [target]}
+target=${2:-x86_64-unknown-linux-musl}
+case $target in
+  x86_64-unknown-linux-musl) goos=linux goarch=amd64 ;;
+  aarch64-unknown-freebsd) goos=freebsd goarch=arm64 ;;
+  *) echo "no build for the target $target" >&2; exit 2 ;;
+esac
 root=$(git rev-parse --show-toplevel)
 work=$(mktemp -d)
 # Whatever lands read-only in the module cache (the fetched toolchain) is made writable before the removal.
@@ -39,11 +45,16 @@ export PATH="$goroot/bin:$PATH" GOTOOLCHAIN=local
 unset GOROOT
 running=$(go env GOVERSION)
 [ "$running" = "go${go_version}" ] && [ "$(go env GOROOT)" = "$goroot" ] || { echo "the fetched toolchain does not run: $running from $(go env GOROOT)" >&2; exit 1; }
-export CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+export CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch
 go build -mod=readonly -trimpath -buildvcs=false -tags remove_all_sd -ldflags "-s -w" -o "$out" .
 # The binary must be static, name the Collector version it is and carry no build path.
 kind=$(file -b "$out")
 grep -q 'statically linked' <<< "$kind" || { echo "otelcol-corbet is not statically linked: $kind" >&2; exit 1; }
-shown=$(env -i "$out" --version)
-[ "$shown" = "otelcol-corbet version $version" ] || { echo "--version does not name $version: $shown" >&2; exit 1; }
+if [ "$goos" = linux ]; then
+  shown=$(env -i "$out" --version)
+  [ "$shown" = "otelcol-corbet version $version" ] || { echo "--version does not name $version: $shown" >&2; exit 1; }
+else
+  # a foreign program cannot be run here: what the file is stands for it
+  grep -q 'ARM aarch64' <<< "$kind" && grep -q '(FreeBSD)' <<< "$kind" || { echo "otelcol-corbet is not a FreeBSD program for ARM: $kind" >&2; exit 1; }
+fi
 if grep -a -q -F -e "$work/" -e "$root/" -e "$HOME/" -e /nix/store "$out"; then echo "a build path is left in the binary" >&2; exit 1; fi
